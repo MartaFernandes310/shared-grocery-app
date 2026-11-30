@@ -3,9 +3,20 @@
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#292d2b;--muted:#737b75;--line:#e5e7e1;--accent:#527a65;--soft:#edf3ee}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:950px;margin:auto;padding:24px 16px 60px}h1{font-size:1.8rem;margin:0 0 6px}h2{font-size:1.2rem;margin:0 0 12px}p{color:var(--muted);margin:0 0 16px}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.btn,button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}button:disabled{opacity:.55;cursor:default}.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}.btn.active{background:var(--soft);border-color:var(--accent);color:var(--accent)}input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px;background:white;color:var(--ink)}.progress{height:9px;background:#e9ece7;border-radius:99px;overflow:hidden;margin:8px 0}.progress div{height:100%;background:var(--accent);width:0;transition:width .2s}.stat,.hint{color:var(--muted);font-size:.92rem}.category{margin-top:8px}.item{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.item label{flex:1;display:flex;align-items:center;gap:9px;cursor:pointer}.item.checked label span{text-decoration:line-through;color:var(--muted)}.item input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}.price{color:var(--muted);font-variant-numeric:tabular-nums;min-width:54px;text-align:right}.remove{border:none;padding:2px 6px;color:var(--muted);background:transparent}.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.addrow input{flex:1;min-width:110px}.history-item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 2px}.history-item button{padding:5px 9px}.category h3{font-size:1.05rem;color:var(--accent);margin:12px 0 6px}.status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 14px;border-radius:99px;font-size:.85rem;display:none}.account{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}@media(max-width:600px){.item{gap:6px}}
 </style>
+<script>
+// Show any startup error on the page instead of a blank screen
+window.addEventListener('error', e => {
+  const box = document.getElementById('errorBox'); if (!box) return;
+  box.style.display = 'block';
+  box.textContent = '⚠️ The app could not start: ' + (e.message || e.error) + ' — check the SUPABASE_URL and SUPABASE_KEY lines in index.html.';
+  const l = document.getElementById('loading'); if (l) l.style.display = 'none';
+});
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head><body><main>
 <h1>Grocery Planner</h1><p>Build this week's shopping list from your saved grocery history. Check items off as you shop. Changes sync between everyone on the list.</p>
+<div id="errorBox" class="panel" style="display:none;border-color:#d9a3a3;background:#fdf3f3;color:#8a2c2c"></div>
+<p id="loading" class="hint">Loading…</p>
 
 <!-- Sign-in screen -->
 <div id="authPanel" class="panel" style="display:none">
@@ -37,10 +48,11 @@
 // ====================================================================
 // 1. YOUR SUPABASE DETAILS – paste them here (see instructions)
 // ====================================================================
-const NEXT_PUBLIC_SUPABASE_URL='https://sseppnlzytawudokiubu.supabase.co';
-const NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='sb_publishable_00BFKT1LRtskIZPTrxVlEw_5QZA9pgC';
+const NEXT_PUBLIC_SUPABASE_URL= 'https://sseppnlzytawudokiubu.supabase.co';
+const NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY= 'sb_publishable_00BFKT1LRtskIZPTrxVlEw_5QZA9pgC';
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+if (typeof supabase === 'undefined') throw new Error('the Supabase library did not load (check your internet connection)');
+const db = supabase.createClient(SUPABASE_URL.trim().replace(/\/+$/, ''), SUPABASE_KEY.trim());
 const $ = id => document.getElementById(id);
 
 const categoryEmoji = {'Vegetables':'🥦','Fruit':'🍎','Meat & Fish':'🥩','Dairy & Refrigerated':'🥛','Bakery':'🥖','Pantry & Dry Goods':'🫙','Frozen':'🧊','Drinks':'🥤','Household':'🧻','Other':'🛒'};
@@ -77,6 +89,7 @@ async function run(query){
 }
 
 function show(view){
+  $('loading').style.display = 'none';
   ['authPanel', 'pendingPanel', 'app'].forEach(v => $(v).style.display = v === view ? 'block' : 'none');
 }
 
