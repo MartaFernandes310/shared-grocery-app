@@ -21,8 +21,8 @@ window.addEventListener('error', e => {
 <!-- Sign-in screen -->
 <div id="authPanel" class="panel" style="display:none">
   <h2>Sign in</h2>
-  <p>Enter your email and we'll send you a sign-in link. No password needed.</p>
-  <div class="addrow"><input type="email" id="email" placeholder="you@example.com" autocomplete="email"><button class="btn primary" id="signinBtn">Send link</button></div>
+  <p>Enter your email and password. No password? Leave it empty and we'll email you a sign-in link instead.</p>
+  <div class="addrow"><input type="email" id="email" placeholder="you@example.com" autocomplete="email"><input type="password" id="password" placeholder="Password (optional)" autocomplete="current-password"><button class="btn primary" id="signinBtn">Sign in</button></div>
   <p class="hint" id="signinMsg" style="margin-top:10px"></p>
 </div>
 
@@ -98,8 +98,19 @@ function show(view){
 // ====================================================================
 $('signinBtn').onclick = async () => {
   const email = $('email').value.trim();
+  const password = $('password').value;
   if (!email) return;
   $('signinBtn').disabled = true;
+  $('signinMsg').textContent = '';
+
+  if (password) {
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    $('signinBtn').disabled = false;
+    if (error) $('signinMsg').textContent = '⚠️ ' + (error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
+    $('password').value = '';
+    return;  // on success, the app opens automatically
+  }
+
   const { error } = await db.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: location.origin + location.pathname }
@@ -109,7 +120,7 @@ $('signinBtn').onclick = async () => {
     ? '⚠️ ' + error.message
     : '📬 Check your email and tap the link — open it on the phone or computer you want to use.';
 };
-$('email').onkeydown = e => { if (e.key === 'Enter') $('signinBtn').click(); };
+$('email').onkeydown = $('password').onkeydown = e => { if (e.key === 'Enter') $('signinBtn').click(); };
 
 document.querySelectorAll('.signout').forEach(b => b.onclick = () => db.auth.signOut());
 $('recheck').onclick = async () => { const { data } = await db.auth.getSession(); start(data.session); };
